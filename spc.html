@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>SDGs Zero Waste Space Maze</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:Arial, Helvetica, sans-serif;
+    }
+
+    body{
+        overflow:hidden;
+        background:
+        radial-gradient(circle at top, #1f2b5a, #050816 70%);
+        color:white;
+    }
+
+    /* ===== Animated Stars ===== */
+    .stars{
+        position:fixed;
+        width:100%;
+        height:100%;
+        overflow:hidden;
+        z-index:-1;
+    }
+
+    .star{
+        position:absolute;
+        width:2px;
+        height:2px;
+        background:white;
+        border-radius:50%;
+        animation: twinkle 3s infinite;
+    }
+
+    @keyframes twinkle{
+        0%{opacity:0.2;}
+        50%{opacity:1;}
+        100%{opacity:0.2;}
+    }
+
+    header{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:20px;
+        background:rgba(0,0,0,0.4);
+        border-bottom:2px solid #00ffff;
+    }
+
+    h1{
+        font-size:30px;
+        color:#00ffff;
+        text-shadow:0 0 10px #00ffff;
+    }
+
+    .info{
+        font-size:20px;
+        display:flex;
+        gap:20px;
+    }
+
+    /* ===== Game Area ===== */
+    .game-container{
+        width:100%;
+        height:calc(100vh - 100px);
+        display:flex;
+        justify-content:center;
+        align-items:center;
+    }
+
+    #maze{
+        display:grid;
+        grid-template-columns:repeat(15, 45px);
+        grid-template-rows:repeat(15, 45px);
+        gap:2px;
+        background:#0a0f2d;
+        border:4px solid #00ffff;
+        box-shadow:0 0 25px #00ffff;
+        padding:5px;
+    }
+
+    .cell{
+        width:45px;
+        height:45px;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        font-size:24px;
+    }
+
+    .wall{
+        background:#1f2b5a;
+    }
+
+    .path{
+        background:#101935;
+    }
+
+    .player{
+        background:#101935;
+    }
+
+    .trash{
+        background:#101935;
+    }
+
+    .enemy{
+        background:#101935;
+    }
+
+    .portal{
+        background:#101935;
+    }
+
+    /* ===== Popup ===== */
+    #popup{
+        position:fixed;
+        top:50%;
+        left:50%;
+        transform:translate(-50%, -50%);
+        background:#091428;
+        border:3px solid cyan;
+        padding:40px;
+        text-align:center;
+        display:none;
+        z-index:100;
+        border-radius:15px;
+        box-shadow:0 0 20px cyan;
+    }
+
+    #popup h2{
+        margin-bottom:20px;
+        color:#00ffff;
+    }
+
+    #popup button{
+        padding:12px 25px;
+        border:none;
+        background:#00ffff;
+        color:black;
+        font-size:18px;
+        cursor:pointer;
+        border-radius:10px;
+        font-weight:bold;
+    }
+
+    .instructions{
+        position:fixed;
+        bottom:10px;
+        width:100%;
+        text-align:center;
+        font-size:18px;
+        color:#ccc;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="stars" id="stars"></div>
+
+<header>
+    <h1>🚀 SDGs Zero Waste Space Maze</h1>
+
+    <div class="info">
+        <div>Score: <span id="score">0</span></div>
+        <div>Trash: <span id="trashCount">0</span>/5</div>
+    </div>
+</header>
+
+<div class="game-container">
+    <div id="maze"></div>
+</div>
+
+<div class="instructions">
+    Use Arrow Keys or WASD to move the astronaut 👨‍🚀
+</div>
+
+<div id="popup">
+    <h2 id="popupText"></h2>
+    <button onclick="location.reload()">Play Again</button>
+</div>
+
+<script>
+/* ===== Stars ===== */
+const starsContainer = document.getElementById("stars");
+
+for(let i=0;i<150;i++){
+    const star = document.createElement("div");
+    star.classList.add("star");
+
+    star.style.left = Math.random()*100 + "%";
+    star.style.top = Math.random()*100 + "%";
+
+    star.style.animationDuration = (Math.random()*3+2)+"s";
+
+    starsContainer.appendChild(star);
+}
+
+/* ===== Maze Data ===== */
+/*
+0 = path
+1 = wall
+2 = trash
+3 = enemy
+4 = portal
+*/
+
+const mazeData = [
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,1,0,0,2,0,0,0,0,0,4,1],
+[1,0,1,0,1,0,1,1,1,1,1,1,0,1,1],
+[1,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+[1,0,1,1,1,1,1,1,1,1,0,1,1,0,1],
+[1,0,0,0,0,2,0,0,0,1,0,0,0,0,1],
+[1,1,1,1,1,1,1,0,0,1,1,1,1,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,1,0,1],
+[1,0,1,1,1,0,1,1,1,1,1,0,1,0,1],
+[1,0,1,3,1,0,0,0,2,0,1,0,1,0,1],
+[1,0,1,0,1,1,1,1,1,0,1,0,1,0,1],
+[1,0,0,0,0,0,0,0,1,0,0,0,1,0,1],
+[1,1,1,1,1,1,1,0,1,1,1,0,1,2,1],
+[1,2,0,0,0,0,0,0,0,0,1,0,0,0,1],
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+const maze = document.getElementById("maze");
+
+let player = {
+    x:1,
+    y:1
+};
+
+let score = 0;
+let collected = 0;
+const totalTrash = 5;
+
+/* ===== Render Maze ===== */
+function renderMaze(){
+
+    maze.innerHTML = "";
+
+    for(let y=0;y<mazeData.length;y++){
+
+        for(let x=0;x<mazeData[y].length;x++){
+
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+
+            const value = mazeData[y][x];
+
+            if(value === 1){
+                cell.classList.add("wall");
+            }
+            else{
+                cell.classList.add("path");
+            }
+
+            if(value === 2){
+                cell.innerHTML = "🧴";
+                cell.classList.add("trash");
+            }
+
+            if(value === 3){
+                cell.innerHTML = "👾";
+                cell.classList.add("enemy");
+            }
+
+            if(value === 4){
+                cell.innerHTML = "🌀";
+                cell.classList.add("portal");
+            }
+
+            if(player.x === x && player.y === y){
+                cell.innerHTML = "👨‍🚀";
+                cell.classList.add("player");
+            }
+
+            maze.appendChild(cell);
+        }
+    }
+}
+
+renderMaze();
+
+/* ===== Move Player ===== */
+document.addEventListener("keydown", movePlayer);
+
+function movePlayer(e){
+
+    let newX = player.x;
+    let newY = player.y;
+
+    if(e.key === "ArrowUp" || e.key === "w"){
+        newY--;
+    }
+
+    if(e.key === "ArrowDown" || e.key === "s"){
+        newY++;
+    }
+
+    if(e.key === "ArrowLeft" || e.key === "a"){
+        newX--;
+    }
+
+    if(e.key === "ArrowRight" || e.key === "d"){
+        newX++;
+    }
+
+    if(mazeData[newY][newX] !== 1){
+
+        player.x = newX;
+        player.y = newY;
+
+        checkObject();
+        renderMaze();
+    }
+}
+
+/* ===== Object Interaction ===== */
+function checkObject(){
+
+    const current = mazeData[player.y][player.x];
+
+    // Trash
+    if(current === 2){
+
+        mazeData[player.y][player.x] = 0;
+
+        score += 10;
+        collected++;
+
+        updateUI();
+    }
+
+    // Enemy
+    if(current === 3){
+
+        showPopup("💀 Game Over! Alien Caught You!");
+    }
+
+    // Portal
+    if(current === 4){
+
+        if(collected === totalTrash){
+            showPopup("🎉 Mission Complete!");
+        }
+        else{
+            alert("Collect all trash first!");
+        }
+    }
+}
+
+function updateUI(){
+
+    document.getElementById("score").innerText = score;
+    document.getElementById("trashCount").innerText = collected;
+}
+
+function showPopup(message){
+
+    document.getElementById("popup").style.display = "block";
+    document.getElementById("popupText").innerText = message;
+}
+</script>
+
+</body>
+</html>
